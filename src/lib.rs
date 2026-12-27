@@ -1,13 +1,17 @@
-//! Parse ASCII/UTF-8 waveform diagrams into a stream of decoded samples.
+//! Parse ASCII/UTF-8 waveform diagrams into a stream of decoded samples. And 
+//! the other way around.
 //!
 //! `wobblechar` creates a bridge between the human-friendly world of text
 //! waveforms and the structured data needed for programmatic processing. It was
 //! born out of the need to make testing less tedious and more intuitive. 
 //! 
-//! `wobblechar` takes one or more lines of text waveforms and converts them 
+//! `wobblechar` parser takes one or more lines of text waveforms and converts them 
 //! into an iterator of [`Item`]s, one per character position. Each item carries
 //! the decoded value for every line and a `changed` flag that is `true` 
 //! whenever at least one line changed since the previous timestep.
+//! 
+//! `wobblechar` generator takes an iterator of [`Item`]s and converts it to an 
+//! iterator of arrays with one or more chars for each step. 
 //!
 //! ## Getting started
 //!
@@ -60,6 +64,22 @@
 //! up to the first `:` is considered the label. Except of course for the
 //! `#`-character.
 //! 
+//! ## Parser and generator builders
+//!
+//! [`Builder`] and [`GeneratorBuilder`] are symmetric: both offer the same
+//! mapper-selection methods (`with_def_bool_mapper`, `with_const_bool_map`,
+//! etc.) and both follow the same pattern of chaining one mapper method then
+//! calling `build()`.
+//!
+//! The one difference is that `GeneratorBuilder` has an extra
+//! [`with_toggle`](GeneratorBuilder::with_toggle) method. When set to `true`,
+//! the generator emits the toggle character (e.g. `'|'`) on value changes
+//! instead of the explicit value character. This enables a round-trip:
+//! parsing a waveform string and then generating it back produces the original.
+//!
+//! Note: there is no `HashBoolGenMapper` — a `HashMap<bool, char>` with two
+//! entries adds no value over `ConstBoolGenMapper`. Use that instead.
+//!
 //! ## `no_std` support
 //!
 //! The `std` feature is on by default and adds the `HashMap`-backed mappers.
@@ -68,10 +88,11 @@
 
 #![cfg_attr(not(feature = "std"), no_std)]  // Set no_std if std is off
 
+pub mod item;
+pub use item::Item;
+
 pub mod parser;
 pub use parser::{
-    builder::Builder,
-    Item,
     Parser,
     Entry,
     ParseError,
@@ -81,3 +102,17 @@ pub use parser::{
     Mapper,
     mapper,
 };
+pub use parser::builder::Builder;
+
+pub mod generator;
+pub use generator::{Generator, GenMapper, WaveformStrError};
+pub use generator::mapper::default::{
+    BoolGenMapper as DefaultBoolGenMapper,
+    NumGenMapper as DefaultNumGenMapper
+};
+pub use generator::mapper::constant::{
+    BoolGenMapper as ConstBoolGenMapper,
+    NumGenMapper as ConstNumGenMapper
+};
+pub use generator::mapper as gen_mapper;
+pub use generator::builder::GeneratorBuilder;
