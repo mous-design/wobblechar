@@ -78,8 +78,7 @@ pub mod default {
         fn toggle_char(&self) -> Option<char> { Some('|') }
 
         fn can_toggle(&self, prev: T, next: T) -> bool {
-            // Toggle between 0 and 1 (default min/max): prev + next == 1
-            prev + next == T::one()
+            (prev.is_zero() && next.is_one()) || (prev.is_one() && next.is_zero())
         }
     }
 }
@@ -91,7 +90,7 @@ pub mod default {
 pub mod constant {
     use super::GenMapper;
     use crate::Entry;
-    use num_traits::Num;
+    use num_traits::{Num, WrappingAdd};
 
     /// [`GenMapper`] for `bool` values backed by a compile-time slice of
     /// `(char, Entry<bool>)` pairs.
@@ -162,7 +161,7 @@ pub mod constant {
         }
     }
 
-    impl<T: Num + Copy + Ord> GenMapper for NumGenMapper<'_, T> {
+    impl<T: Num + Copy + Ord + WrappingAdd> GenMapper for NumGenMapper<'_, T> {
         type Val = T;
 
         fn to_char(&self, val: T) -> Option<char> {
@@ -174,7 +173,7 @@ pub mod constant {
         fn toggle_char(&self) -> Option<char> { self.toggle }
 
         fn can_toggle(&self, prev: T, next: T) -> bool {
-            prev != next && prev + next == self.min + self.max
+            prev != next && prev.wrapping_add(&next) == self.min.wrapping_add(&self.max)
         }
     }
 }
@@ -192,7 +191,7 @@ pub mod constant {
 pub mod hash {
     use super::GenMapper;
     use std::collections::HashMap;
-    use num_traits::Num;
+    use num_traits::{Num, WrappingAdd};
 
     /// [`GenMapper`] for numeric values backed by a `HashMap<T, char>`.
     pub struct NumGenMapper<'a, T> {
@@ -218,7 +217,7 @@ pub mod hash {
         }
     }
 
-    impl<T: Num + Copy + Ord + Eq + core::hash::Hash> GenMapper for NumGenMapper<'_, T> {
+    impl<T: Num + Copy + Ord + Eq + core::hash::Hash + WrappingAdd> GenMapper for NumGenMapper<'_, T> {
         type Val = T;
 
         fn to_char(&self, val: T) -> Option<char> {
@@ -228,7 +227,7 @@ pub mod hash {
         fn toggle_char(&self) -> Option<char> { self.toggle }
 
         fn can_toggle(&self, prev: T, next: T) -> bool {
-            prev != next && prev + next == self.min + self.max
+            prev != next && prev.wrapping_add(&next) == self.min.wrapping_add(&self.max)
         }
     }
 }
@@ -237,7 +236,7 @@ pub mod hash {
 
 #[cfg(test)]
 mod tests {
-    use super::{GenMapper, constant};
+    use super::{GenMapper, constant, default};
     #[cfg(feature = "std")]
     use super::hash;
     use crate::Entry;
@@ -265,5 +264,45 @@ mod tests {
         assert!(mapper.can_toggle(0, 10));
         assert!(!mapper.can_toggle(0, 5));
         assert!(!mapper.can_toggle(5, 5));
+    }
+
+    #[test]
+    fn test_def_num_can_toggle_all_u8() {
+        let mapper = default::NumGenMapper::<u8>::new();
+        for prev in u8::MIN..=u8::MAX {
+            for next in u8::MIN..=u8::MAX {
+                let exp = matches!((prev, next), (0, 1) | (1, 0));
+                assert_eq!(mapper.can_toggle(prev, next), exp, "prev={prev} next={next}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_const_num_can_toggle_all_u8() {
+        for (min, max) in [(0u8, 255u8), (0, 10), (100, 200), (254, 255)] {
+            let map = [('L', Entry::Value(min)), ('H', Entry::Value(max))];
+            let mapper = constant::NumGenMapper::new(&map);
+            for prev in min..=max {
+                for next in min..=max {
+                    let exp = prev != next && prev as i16 + next as i16 == min as i16 + max as i16;
+                    assert_eq!(mapper.can_toggle(prev, next), exp, "min={min} max={max} prev={prev} next={next}");
+                }
+            }
+        }
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn test_hash_num_can_toggle_all_i8() {
+        for (min, max) in [(-128i8, 127i8), (-5, 5), (-120, -100), (100, 120)] {
+            let map = [(min, 'L'), (max, 'H')].into();
+            let mapper = hash::NumGenMapper::new(&map, Some('|'));
+            for prev in min..=max {
+                for next in min..=max {
+                    let exp = prev != next && prev as i16 + next as i16 == min as i16 + max as i16;
+                    assert_eq!(mapper.can_toggle(prev, next), exp, "min={min} max={max} prev={prev} next={next}");
+                }
+            }
+        }
     }
 }

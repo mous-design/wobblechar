@@ -3,7 +3,7 @@ use super::mapper::{Entry, default, constant};
 #[cfg(feature = "std")]
 use super::mapper::hash;
 use super::line_parser::ParseError;
-use num_traits::Num;
+use num_traits::{Num, WrappingAdd, WrappingSub};
 
 /// Marker type used before a mapper has been selected.
 pub struct NoMapper;
@@ -54,7 +54,7 @@ impl<'a, const N: usize> Builder<'a, N> {
     ///
     /// Character mapping: `'_'` → `T::zero()`, `'|'` → toggle, any other character → `T::one()`.
     pub fn with_def_num_mapper<T>(self) -> Builder<'a, N, NumMapper<default::LookupNum<T>>>
-        where T: Num + Copy + Ord,
+        where T: Num + Copy + Ord + WrappingAdd + WrappingSub,
     {
         let lookup = default::LookupNum::<T>::new();
         let mapper = NumMapper::new(lookup);
@@ -88,7 +88,7 @@ impl<'a, const N: usize> Builder<'a, N> {
     #[cfg(feature = "std")]
     pub fn with_hash_num_mapper<'b, T>(self, map:&'b std::collections::HashMap<char, Entry<T>>)
         -> Builder<'a, N, NumMapper<hash::LookupNum<'b, T>>>
-        where T: Num + Copy + Ord,
+        where T: Num + Copy + Ord + WrappingAdd + WrappingSub,
     {
         let lookup = hash::LookupNum::<T>::new(map);
         let mapper = NumMapper::new(lookup);
@@ -123,7 +123,7 @@ impl<'a, const N: usize> Builder<'a, N> {
     /// treated as unknown and will stop the parser when encountered.
     pub fn with_const_num_mapper<'b, T>(self, map:&'b [(char, Entry<T>)])
         -> Builder<'a, N, NumMapper<constant::LookupNum<'b,T>>>
-        where T: Num + Copy + Ord,
+        where T: Num + Copy + Ord + WrappingAdd + WrappingSub,
     {
         let lookup = constant::LookupNum::<T>::new(map);
         let mapper = NumMapper::new(lookup);

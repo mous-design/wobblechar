@@ -1,4 +1,4 @@
-use num_traits::Num;
+use num_traits::{Num, WrappingAdd, WrappingSub};
 
 /// A character's decoded meaning: either a concrete value or a toggle marker.
 ///
@@ -128,13 +128,14 @@ impl <L>NumMapper<L> where L:LookupMap
 impl<L> Mapper for NumMapper<L>
     where
         L: LookupMap,
-        L::Out: Num + Copy + Ord,
+        L::Out: Num + Copy + Ord + WrappingAdd + WrappingSub,
 {
     type Map = L;
 
     fn map(&self) -> &L { &self.map }
     fn toggle(&self, v: L::Out) -> L::Out {
-        self.low() + self.high() - v
+        // The sum can overflow, but the result always fits, so the subtraction wraps it back.
+        self.low().wrapping_add(&self.high()).wrapping_sub(&v)
     }
 }
 
@@ -297,6 +298,48 @@ pub mod constant {
         fn max(&self) -> T { self.max }
         fn get(&self, c: char) -> Option<Entry<T>> {
             self.map.iter().find(|(ch, _)| *ch == c).map(|(_, b)| *b)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Bounds<T> {
+        min: T,
+        max: T,
+    }
+    impl<T: Copy> LookupMap for Bounds<T> {
+        type Out = T;
+        fn get(&self, _: char) -> Option<Entry<T>> { None }
+        fn min(&self) -> T { self.min }
+        fn max(&self) -> T { self.max }
+    }
+
+    #[test]
+    fn test_num_toggle_all_u8() {
+        for min in u8::MIN..=u8::MAX {
+            for max in min..=u8::MAX {
+                let mapper = NumMapper::new(Bounds { min, max });
+                for v in min..=max {
+                    let exp = min as i16 + max as i16 - v as i16;
+                    assert_eq!(mapper.toggle(v) as i16, exp, "min={min} max={max} v={v}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_num_toggle_all_i8() {
+        for min in i8::MIN..=i8::MAX {
+            for max in min..=i8::MAX {
+                let mapper = NumMapper::new(Bounds { min, max });
+                for v in min..=max {
+                    let exp = min as i16 + max as i16 - v as i16;
+                    assert_eq!(mapper.toggle(v) as i16, exp, "min={min} max={max} v={v}");
+                }
+            }
         }
     }
 }

@@ -5,7 +5,7 @@ use super::mapper::{default,constant};
 #[cfg(feature = "std")]
 use super::mapper::hash;
 use crate::{Item, Entry};
-use num_traits::Num;
+use num_traits::{Num, WrappingAdd};
 
 /// Marker type used before a mapper has been selected.
 pub struct NoGenMapper;
@@ -100,7 +100,7 @@ impl<const N: usize, I> GeneratorBuilder<N, I> {
     /// toggle eligibility. Suitable for `no_std` environments.
     pub fn with_const_num_mapper<'b, T>(self, map: &'b [(char, Entry<T>)])
         -> GeneratorBuilder<N, I, constant::NumGenMapper<'b, T>>
-    where T: Num + Copy + Ord,
+    where T: Num + Copy + Ord + WrappingAdd,
     {
         GeneratorBuilder {
             inner: self.inner,
@@ -122,7 +122,7 @@ impl<const N: usize, I> GeneratorBuilder<N, I> {
         val_to_char: &'b std::collections::HashMap<T, char>,
         toggle: Option<char>,
     ) -> GeneratorBuilder<N, I, hash::NumGenMapper<'b, T>>
-    where T: Num + Copy + Ord + Eq + std::hash::Hash,
+    where T: Num + Copy + Ord + Eq + std::hash::Hash + WrappingAdd,
     {
         GeneratorBuilder {
             inner: self.inner,
