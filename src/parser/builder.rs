@@ -1,5 +1,7 @@
 use super::{Parser, Mapper, BoolMapper, NumMapper};
-use super::mapper::{Entry, default, hash, constant};
+use super::mapper::{Entry, default, constant};
+#[cfg(feature = "std")]
+use super::mapper::hash;
 use super::line_parser::ParseError;
 use num_traits::Num;
 pub struct NoMapper;

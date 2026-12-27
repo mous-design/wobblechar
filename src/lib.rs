@@ -62,9 +62,8 @@
 //! 
 //! ## `no_std` support
 //!
-//! The crate is `no_std` by default, which means you can use it in no_std 
-//! environments without problems. If you have a project with std, enable the 
-//! `std` feature for `HashMap`-backed mappers.
+//! The `std` feature is on by default and adds the `HashMap`-backed mappers.
+//! For `no_std` environments, disable it with `default-features = false`.
 
 
 #![cfg_attr(not(feature = "std"), no_std)]  // Set no_std if std is off

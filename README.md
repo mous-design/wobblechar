@@ -63,12 +63,12 @@ DAT: __|‾‾‾|_    # data continued
 
 ## `no_std` support
 
-`wobblechar` is `no_std` by default and works in embedded environments.
-Enable the `std` feature for `HashMap`-backed mappers:
+The `std` feature is on by default and adds the `HashMap`-backed mappers.
+Disable the default features to use `wobblechar` in embedded environments:
 
 ```toml
 [dependencies]
-wobblechar = { version = "0.1", features = ["std"] }
+wobblechar = { version = "0.1", default-features = false }
 ```
 
 ## License
