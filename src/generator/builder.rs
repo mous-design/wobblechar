@@ -1,4 +1,4 @@
-//! Builder for [`Generator`](super::Generator).
+//! Builder for [`Generator`].
 
 use super::{Generator, GenMapper};
 use super::mapper::{default,constant};
@@ -22,21 +22,21 @@ pub struct NoGenMapper;
 /// ```
 /// use wobblechar::{Builder, GeneratorBuilder};
 ///
-/// fn main() {
-///     const start_wave: &str = "_|‾|_";
-///     let items = Builder::<1>::new_from_string(start_wave)
-///         .with_def_bool_mapper()
-///         .build();
+/// const START_WAVE: &str = "_|‾|_";
+/// let items = Builder::<1>::new_from_string(START_WAVE)
+///     .with_def_bool_mapper()
+///     .build();
 ///
-///     // N is inferred from `items`; no turbofish needed.
-///     let waveform = GeneratorBuilder::new(items)
-///         .with_def_bool_mapper()
-///         .with_toggle(true)
-///         .build()
-///         .to_waveform_string();
+/// // N is inferred from `items`; no turbofish needed.
+/// let mut waveform: heapless::String<16> = heapless::String::new();
+/// GeneratorBuilder::new(items)
+///     .with_def_bool_mapper()
+///     .with_toggle(true)
+///     .build()
+///     .to_waveform_str(&mut waveform)
+///     .unwrap();
 ///
-///     assert_eq!(waveform, start_wave);
-/// }
+/// assert_eq!(waveform.as_str(), START_WAVE);
 /// ```
 pub struct GeneratorBuilder<const N: usize, I, GM = NoGenMapper> {
     inner: I,
@@ -166,7 +166,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Builder, Entry};
+    use crate::Builder;
     use heapless::Vec;
 
     // ── Default bool ──────────────────────────────────────────────────────────

@@ -1,6 +1,7 @@
 # wobblechar
 
-Parse ASCII/UTF-8 waveform diagrams into a stream of decoded samples.
+Parse ASCII/UTF-8 waveform diagrams into a stream of decoded samples, and
+generate diagrams from samples.
 
 `wobblechar` creates a bridge between the human-friendly world of text waveforms
 and the structured data needed for programmatic processing. It was born out of the
@@ -60,6 +61,35 @@ DAT: ___|‾‾|__   # data
 CLK: |‾|_|‾|_    # clock continued
 DAT: __|‾‾‾|_    # data continued
 ```
+
+## Generating waveforms
+
+`GeneratorBuilder` does the reverse: it turns a stream of `Item`s back into text.
+
+```rust
+use wobblechar::{Builder, GeneratorBuilder};
+
+let items = Builder::<2>::new_from_string("
+    _|‾|_
+    ‾|_|‾
+")
+    .with_def_bool_mapper()
+    .build();
+
+let waveform = GeneratorBuilder::new(items)
+    .with_def_bool_mapper()
+    .with_toggle(true) // write changes as `|`
+    .build()
+    .to_waveform_string();
+
+assert_eq!(waveform, "_|‾|_\n‾|_|‾");
+```
+
+The values survive the round trip, but the text can differ: labels and comments
+are lost, and `__‾‾__` comes back as `__|‾|_`.
+
+`to_waveform_string` needs the `std` feature. Without it, use `to_waveform_str`,
+which writes into a `heapless::String`.
 
 ## `no_std` support
 

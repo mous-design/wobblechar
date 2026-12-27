@@ -24,13 +24,6 @@
 //! }
 //! ```
 
-// TODO: the round trip preserves values, not always the text: "__‾‾__" becomes
-// "__|‾|_", because `Item` doesn't record whether a change was written as a toggle.
-// Either record that, or weaken the "produces the original" claim in lib.rs.
-// TODO: labels and comments are lost ("CLK: _|‾" becomes "_|‾"), because `Item`
-// doesn't carry them. Decide whether the generator should accept labels.
-// TODO: describe the generator in README.md and examples/basic.rs.
-
 pub mod mapper;
 pub use mapper::GenMapper;
 
@@ -296,10 +289,12 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use super::mapper::{default, constant};
+    use super::mapper::default;
     #[cfg(feature = "std")]
-    use super::mapper::hash;
-    use crate::{Builder, Entry};
+    use super::mapper::{constant, hash};
+    use crate::Builder;
+    #[cfg(feature = "std")]
+    use crate::Entry;
 
     // ── Default bool: char-level ───────────────────────────────────────────────
 
@@ -490,6 +485,7 @@ mod tests {
 
     // ── Const bool mapper ─────────────────────────────────────────────────────
 
+    #[cfg(feature = "std")]
     const BOOL_MAP: [(char, Entry<bool>); 3] = [
         ('H', Entry::Value(true)),
         ('L', Entry::Value(false)),
@@ -511,6 +507,7 @@ mod tests {
 
     // ── Const num mapper ──────────────────────────────────────────────────────
 
+    #[cfg(feature = "std")]
     const NUM_MAP: [(char, Entry<i8>); 3] = [
         ('X', Entry::Value(5)),
         ('_', Entry::Value(0)),

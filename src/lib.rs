@@ -74,8 +74,13 @@
 //! The one difference is that `GeneratorBuilder` has an extra
 //! [`with_toggle`](GeneratorBuilder::with_toggle) method. When set to `true`,
 //! the generator emits the toggle character (e.g. `'|'`) on value changes
-//! instead of the explicit value character. This enables a round-trip:
-//! parsing a waveform string and then generating it back produces the original.
+//! instead of the explicit value character. This enables a round-trip: parsing
+//! a waveform string, generating it back and parsing that again gives the same
+//! values.
+//!
+//! The text itself can differ from the original, because an [`Item`] holds only
+//! decoded values. Labels and comments are lost, and with `with_toggle(true)`
+//! `__‾‾__` comes back as `__|‾|_`.
 //!
 //! Note: there is no `HashBoolGenMapper` — a `HashMap<bool, char>` with two
 //! entries adds no value over `ConstBoolGenMapper`. Use that instead.

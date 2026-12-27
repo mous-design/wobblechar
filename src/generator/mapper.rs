@@ -131,7 +131,8 @@ pub mod constant {
     /// [`GenMapper`] for numeric values backed by a compile-time slice of
     /// `(char, Entry<T>)` pairs.
     ///
-    /// Uses reverse lookup. Toggle is possible when `prev + next == min + max`.
+    /// Uses reverse lookup. Toggle is possible when the value changes and
+    /// `prev + next == min + max`.
     /// Suitable for `no_std` environments.
     #[derive(Clone, Copy, Debug)]
     pub struct NumGenMapper<'a, T> {
@@ -172,10 +173,8 @@ pub mod constant {
 
         fn toggle_char(&self) -> Option<char> { self.toggle }
 
-        // TODO: also require `prev != next`. An unchanged value halfway between min
-        // and max now counts as a toggle: with L=0, M=5, H=10, "MMMM" becomes "M|||".
         fn can_toggle(&self, prev: T, next: T) -> bool {
-            prev + next == self.min + self.max
+            prev != next && prev + next == self.min + self.max
         }
     }
 }
@@ -228,9 +227,43 @@ pub mod hash {
 
         fn toggle_char(&self) -> Option<char> { self.toggle }
 
-        // TODO: also require `prev != next`, see `constant::NumGenMapper::can_toggle`.
         fn can_toggle(&self, prev: T, next: T) -> bool {
-            prev + next == self.min + self.max
+            prev != next && prev + next == self.min + self.max
         }
+    }
+}
+
+// ── Tests ─────────────────────────────────────────────────────────────────────
+
+#[cfg(test)]
+mod tests {
+    use super::{GenMapper, constant};
+    #[cfg(feature = "std")]
+    use super::hash;
+    use crate::Entry;
+
+    // 5 lies halfway between min and max, so it is its own toggle counterpart.
+    #[test]
+    fn test_const_num_can_toggle() {
+        const MAP: [(char, Entry<u8>); 4] = [
+            ('L', Entry::Value(0)),
+            ('M', Entry::Value(5)),
+            ('H', Entry::Value(10)),
+            ('|', Entry::Toggle),
+        ];
+        let mapper = constant::NumGenMapper::new(&MAP);
+        assert!(mapper.can_toggle(0, 10));
+        assert!(!mapper.can_toggle(0, 5));
+        assert!(!mapper.can_toggle(5, 5));
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn test_hash_num_can_toggle() {
+        let map = [(0u8, 'L'), (5, 'M'), (10, 'H')].into();
+        let mapper = hash::NumGenMapper::new(&map, Some('|'));
+        assert!(mapper.can_toggle(0, 10));
+        assert!(!mapper.can_toggle(0, 5));
+        assert!(!mapper.can_toggle(5, 5));
     }
 }

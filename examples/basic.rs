@@ -1,12 +1,13 @@
 //! Basic usage examples for `wobblechar`.
 
-use wobblechar::{Builder, Entry};
+use wobblechar::{Builder, Entry, GeneratorBuilder};
 
 fn main() {
     bool_mapper();
     num_mapper();
     multi_line_labeled();
     custom_const_map();
+    generator();
 }
 
 /// Single-line waveform decoded as `bool` values.
@@ -106,4 +107,23 @@ fn custom_const_map() {
     // t=4 value=true changed=false
     // t=5 value=false changed=true
     // t=6 value=false changed=false
+}
+
+/// Turns parsed items back into text, with and without toggle characters.
+fn generator() {
+    println!("--- generator ---");
+    for use_toggle in [false, true] {
+        let items = Builder::<1>::new_from_string("_|‾|_")
+            .with_def_bool_mapper()
+            .build();
+        let waveform: String = GeneratorBuilder::new(items)
+            .with_def_bool_mapper()
+            .with_toggle(use_toggle)
+            .build()
+            .map(|chars| chars[0])
+            .collect();
+        println!("toggle={use_toggle} {waveform}");
+    }
+    // toggle=false _‾‾__
+    // toggle=true _|‾|_
 }
